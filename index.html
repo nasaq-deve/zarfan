@@ -77,12 +77,14 @@ body{background:radial-gradient(700px 420px at 100% -8%,rgba(212,168,69,.16),tra
 .hero .big{font-size:34px!important;margin:2px 0 0!important}
 .hero .lab{font-size:12.5px!important}.hero .sub{font-size:12px!important}
 .hero .cta{min-height:42px!important;margin-top:8px!important;font-size:15px!important}
-.say{position:absolute!important;z-index:30;pointer-events:none;margin:0!important;transform-origin:30px -10px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.say{position:absolute!important;z-index:30;pointer-events:none;margin:0!important;transform-origin:0 50%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
 .say .bub{font-size:13.5px}
 .say.gone{opacity:0!important;transform:scale(.85) translateY(-6px)!important;max-height:none!important;pointer-events:none}
 .say:not(.gone){animation:sayIn .35s cubic-bezier(.3,1.5,.5,1)}
 @keyframes sayIn{from{opacity:0;transform:scale(.7) translateY(-8px)}to{opacity:1;transform:none}}
-.say::before{inset-inline-end:auto!important;left:34px!important}
+.say::before{inset-inline-end:auto!important;left:-7px!important;right:auto!important;top:50%!important;margin-top:-7px;width:12px!important;height:12px!important;transform:rotate(45deg)!important;border-top:0!important;border-inline-start:0!important;border-left:2px solid var(--gold)!important;border-bottom:2px solid var(--gold)!important}
+.say.sen::before{left:auto!important;right:-7px!important;border-left:0!important;border-bottom:0!important;border-right:2px solid var(--gold)!important;border-top:2px solid var(--gold)!important}
+.say .bub{font-size:12.5px!important;padding:7px 10px!important;line-height:1.5!important}
 .hero .eyeb,.hero .eyeb.actb,.hero .eyeb.pen{top:auto!important;bottom:11px!important}
 .ordb{margin:6px auto 0!important;padding:6px 14px!important;font-size:12.5px!important}
 .envs.dense{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important;row-gap:14px!important;padding-top:14px!important}
@@ -803,7 +805,10 @@ const V=LANG==='en'?{
  noSpend:'ولا ريال اليوم؟ بطل 💪',streak:n=>`${dAr(n)} وأنت معي 🔥 هذا صاحبي!`,tap:['هههه تدغدغني 😄','أنا رفيق فلوسك، مو مديرك 😎','بس… الادخار أول 🤫','كل ريال له بيت 🏠','كمّل، أنت قدها 💪']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let said=null,saidMood=null;
-let sayAt=0,sayT=null,sayFirst=1;function sayPos(w){const f=document.querySelector('.hero .face'),par=w.offsetParent;if(!f||!par)return;const r=f.getBoundingClientRect(),q=par.getBoundingClientRect();const W=Math.min(270,innerWidth*.72);w.style.width=W+'px';let x=r.left+r.width/2-q.left-41;x=Math.max(4,Math.min(x,q.width-W-4));w.style.left=x+'px';w.style.right='auto';w.style.top=(r.bottom-q.top+par.scrollTop+8)+'px'}
+let sayAt=0,sayT=null,sayFirst=1;function sayPos(w){const f=document.querySelector('.hero .face'),bx=document.querySelector('.hero .big'),par=w.offsetParent;if(!f||!par)return;const r=f.getBoundingClientRect(),q=par.getBoundingClientRect(),en=LANG==='en';
+ const gap=10;let W;if(bx){const b=bx.getBoundingClientRect();W=en?(r.left-b.right-gap*2):(b.left-r.right-gap*2)}else W=170;W=Math.max(140,Math.min(W,220));w.style.width=W+'px';
+ const x=en?(r.left-q.left-gap-W):(r.right-q.left+gap);w.style.left=x+'px';w.style.right='auto';
+ const h=w.offsetHeight||40;w.style.top=(r.top-q.top+par.scrollTop+r.height/2-h/2)+'px';w.classList.toggle('sen',en)}
 function sayVis(){const w=document.querySelector('.say');if(!w)return;sayPos(w);const left=sayAt+6000-Date.now();clearTimeout(sayT);if(left>0){w.classList.remove('gone');sayT=setTimeout(()=>w.classList.add('gone'),left)}else{w.classList.add('gone','now');requestAnimationFrame(()=>w.classList.remove('now'))}}
 function say(t,m){said=t;saidMood=m||null;sayAt=Date.now();setTimeout(sayVis,0);const b=$('bub');if(b){b.innerHTML=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}const f=document.querySelector('.hero .face');if(f&&m){f.innerHTML=MAS(m)}}
 function greet(){const h=new Date().getHours(),n=S.name||'';return (h<5?V.night:h<12?V.morn:h<17?V.noon:h<22?V.eve:V.night)(n)}
