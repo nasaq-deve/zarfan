@@ -32,6 +32,9 @@
 .ordb{display:block;margin:10px auto 4px;padding:9px 18px;border-radius:999px;border:1.5px dashed rgba(168,138,79,.5);background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--mute);cursor:pointer}
 .ordl{display:grid;gap:8px;max-height:55vh;overflow:auto}.ordr{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:8px 10px}.ordr .oe{font-size:22px}.ordr b{flex:1;font-size:15px}
 .ordr button{width:40px;height:40px;border-radius:12px;border:1.5px solid rgba(168,138,79,.4);background:var(--sf);font-size:18px;cursor:pointer;color:inherit}.ordr button:disabled{opacity:.25}
+.say{transition:max-height .45s ease,opacity .35s ease,margin .45s ease,transform .45s ease;max-height:160px}
+.say.gone{max-height:0;opacity:0;margin-top:0!important;margin-bottom:0!important;transform:translateY(-8px);overflow:hidden;pointer-events:none}
+.say.now{transition:none}
 </style>
 <title>ظرفان</title>
 <style id="lux">
@@ -66,6 +69,31 @@ body{background:radial-gradient(700px 420px at 100% -8%,rgba(212,168,69,.16),tra
 .hd .chip,#lng{white-space:nowrap;flex-shrink:0}.hdc{white-space:nowrap}
 @keyframes luxSheen{0%,60%{background-position:120% 0}100%{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.hero::after{animation:none}}
+</style>
+<style id="fitcss">
+/* compact home: everything on one screen */
+.hero{padding:12px 14px 11px!important;min-height:128px!important}
+.hero .face{width:62px!important;height:62px!important;top:8px!important}
+.hero .big{font-size:34px!important;margin:2px 0 0!important}
+.hero .lab{font-size:12.5px!important}.hero .sub{font-size:12px!important}
+.hero .cta{min-height:42px!important;margin-top:8px!important;font-size:15px!important}
+.say{margin-top:6px!important}
+.hero .eyeb,.hero .eyeb.actb,.hero .eyeb.pen{top:auto!important;bottom:11px!important}
+.ordb{margin:6px auto 0!important;padding:6px 14px!important;font-size:12.5px!important}
+.envs.dense{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important;row-gap:14px!important;padding-top:14px!important}
+.envs.dense .env:not(.add){padding:34px 7px 8px!important;gap:2px!important;border-radius:12px}
+.envs.dense .env .mwrap{width:38px!important;height:40px!important;margin-left:-19px!important;top:-6px!important}
+.envs.dense .env .flap{height:28px!important}
+.envs.dense .env .cash{display:none}
+.envs.dense .env .t{font-size:12px!important;gap:3px!important}
+.envs.dense .env .t .pn,.envs.dense .env .t .ef{display:none}
+.envs.dense .env .r{font-size:15.5px!important;letter-spacing:-.4px!important}
+.envs.dense .env .of{font-size:10.5px!important}
+.envs.dense .env .bar{height:5px!important}
+.envs.dense .env::after{inset:4px!important}
+.envs.dense .env .pop{display:none!important}
+.envs.dense .env.add{min-height:0!important;padding:8px!important;font-size:12.5px}
+.envs.dense .env.add:only-child{min-height:80px!important}
 </style>
 </head>
 <body>
@@ -769,7 +797,8 @@ const V=LANG==='en'?{
  noSpend:'ولا ريال اليوم؟ بطل 💪',streak:n=>`${dAr(n)} وأنت معي 🔥 هذا صاحبي!`,tap:['هههه تدغدغني 😄','أنا رفيق فلوسك، مو مديرك 😎','بس… الادخار أول 🤫','كل ريال له بيت 🏠','كمّل، أنت قدها 💪']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let said=null,saidMood=null;
-function say(t,m){said=t;saidMood=m||null;const b=$('bub');if(b){b.innerHTML=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}const f=document.querySelector('.hero .face');if(f&&m){f.innerHTML=MAS(m)}}
+let sayAt=0,sayT=null,sayFirst=1;function sayVis(){const w=document.querySelector('.say');if(!w)return;const left=sayAt+6000-Date.now();clearTimeout(sayT);if(left>0){w.classList.remove('gone');sayT=setTimeout(()=>w.classList.add('gone'),left)}else{w.classList.add('gone','now');requestAnimationFrame(()=>w.classList.remove('now'))}}
+function say(t,m){said=t;saidMood=m||null;sayAt=Date.now();setTimeout(sayVis,0);const b=$('bub');if(b){b.innerHTML=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}const f=document.querySelector('.hero .face');if(f&&m){f.innerHTML=MAS(m)}}
 function greet(){const h=new Date().getHours(),n=S.name||'';return (h<5?V.night:h<12?V.morn:h<17?V.noon:h<22?V.eve:V.night)(n)}
 function mood0(got,dy,meB){const h=new Date().getHours();if(h>=0&&h<5)return 'sleep';if(!got)return 'wink';return dy>=meB*.8?'good':dy>=meB*.4?'ok':'sad'}
 function line0(got,dy){if(said)return said;if(!got)return `${greet()}<br>${V.waitSal}`;
@@ -936,7 +965,7 @@ let ocDone=0;function render(){if(!S||!S.envs){welcome();return}ensureAuto();if(
  </section>
  <div class="say"><div class="bub" id="bub">${line0(got,dy)}</div></div>
  
- <div class="envs">${S.envs.map(e=>{const b=bal(e.id),sp=spentCycle(e.id),base=Math.max(b+sp,e.b,1),p=Math.max(0,Math.min(1,b/base));
+ <div class="envs${S.envs.length>3?' dense':''}">${S.envs.map(e=>{const b=bal(e.id),sp=spentCycle(e.id),base=Math.max(b+sp,e.b,1),p=Math.max(0,Math.min(1,b/base));
   const md=b<0?'neg':p>=.5?'hap':p>=.2?'meh':'sad',nb=b<=0?0:p>=.66?3:p>=.33?2:1;return `<button type="button" class="env m-${md}" data-c="${S.envs.indexOf(e)%6}" data-e="${e.id}" id="env-${e.id}"><span class="cash" data-n="${nb}"><i></i><i></i><i></i></span><span class="flap"></span><span class="mwrap">${mini(e,md)}</span><span class="t">${esc(e.n)}<small class="pn">${PERS[personaOf(e)][LANG==='en'?'en':'ar']}</small></span><span class="r n${b<0?' neg':''}" data-cnt="${e.id}" data-v="${b}">${fmt(b)}</span><span class="bar"><b class="${p<.25?'low':p<.5?'mid':''}" data-bw="${e.id}" data-to="${(p*100).toFixed(1)}" style="width:${prevW[e.id]??0}%"></b></span><span class="of">${T.ofB(fmt(e.b))}</span></button>`}).join('')}
   <button type="button" class="env add" id="addE">${T.newEnv}</button></div><button type="button" class="ordb" id="ordB">↕︎ ${LANG==='en'?'Rearrange envelopes':'إعادة ترتيب الظروف'}</button>
  <nav class="nav"><button type="button" id="nRep"><svg viewBox="0 0 24 24" class="ico"><rect x="3" y="12" width="4" height="9" rx="1.5"/><rect x="10" y="7" width="4" height="14" rx="1.5"/><rect x="17" y="3" width="4" height="18" rx="1.5"/></svg>${T.nRep}</button><button type="button" id="bTalk" class="mid">${MAS('good')}<span>${T.nTalk}</span></button><button type="button" id="nMore"><svg viewBox="0 0 24 24" class="ico"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>${T.more}${bkDue?'<b class="dot"></b>':''}</button></nav>
@@ -946,7 +975,7 @@ let ocDone=0;function render(){if(!S||!S.envs){welcome();return}ensureAuto();if(
  $('bAct').onclick=actSheet;
  document.querySelectorAll('.env[data-e]').forEach(b=>b.onclick=()=>{if(dragJust)return;editEnv(b.dataset.e,b)});envDrag();$('addE').onclick=e=>editEnv(null,e.currentTarget);$('ordB').onclick=orderSheet;
  $('bTalk').onclick=talk;$('nRep').onclick=e=>pageReport(e.currentTarget);$('nMore').onclick=e=>pageMore(e.currentTarget);
- motion();
+ motion();if(sayFirst){sayFirst=0;sayAt=Date.now()}sayVis();const fc=document.querySelector('.hero .face');if(fc&&!fc.dataset.sv){fc.dataset.sv=1;fc.addEventListener('click',()=>{sayAt=Date.now();sayVis()})}
  if(curPage&&curPage.refresh)curPage.refresh();
 }
 
