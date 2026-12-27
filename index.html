@@ -1251,12 +1251,13 @@ function parseSms(s){s=ar(s);const lines=s.split(/\n/).map(x=>x.trim()).filter(B
  else{t=RX.atm.test(s)?(LANG==='en'?'Cash':'سحب نقدي'):(LANG==='en'?'Purchase':'مشتريات');for(const c of CAT)if(c.r.test(s)){const e=findEnv(c.w);if(e){w=e.id;break}}}
  let ask=false;if(card&&k==='out'&&t!=='قسط'&&t!=='Installment'){if(S.cards[card]&&envBy(S.cards[card]))w=S.cards[card];else ask=true}
  return {a,k,w,n:n||t,card,ask}}
-function smsGo(txt){if(!txt.trim())return;const h=txt.trim();if(S.lastSms===h){toast(LANG==='en'?'Already recorded ✓':'هذي الرسالة مسجّلة من قبل ✓');return}const r=parseSms(txt);if(r.k==='sal'){if(!salaryIn()){S.lastSms=h;salaryArrived()}else toast(LANG==='en'?'This month’s salary is already in ✓':'راتب هالشهر موزّع من قبل ✓');return}
+function smsGo(txt){if(!txt.trim())return;const h=txt.trim();if(S.lastSms===h){const r0=parseSms(txt),ox=S.txs.find(y=>y.id===S.smsTx);if(r0.ask&&r0.card&&ox){askCard(r0.card,ox.id);return}toast(LANG==='en'?'Already recorded ✓':'هذي الرسالة مسجّلة من قبل ✓');return}const r=parseSms(txt);if(r.k==='sal'){if(!salaryIn()){S.lastSms=h;salaryArrived()}else toast(LANG==='en'?'This month’s salary is already in ✓':'راتب هالشهر موزّع من قبل ✓');return}
  if(!(r.a>0)){toast(T.smsNo);return}S.lastSms=h;
- const t={id:id(),t:Date.now(),k:r.k,w:r.w,a:r2(r.a),n:r.n};S.txs.push(t);save();const s=$('sms');if(s)s.value='';render();const e=envBy(t.w);
+ const t={id:id(),t:Date.now(),k:r.k,w:r.w,a:r2(r.a),n:r.n};S.txs.push(t);S.smsTx=t.id;save();const s=$('sms');if(s)s.value='';render();const e=envBy(t.w);
  toast(r.k==='out'?T.saved(`<b class="n">${fmt(t.a)}</b>`,`<b>${esc(e.n)}</b>`):T.added(`<b class="n">${fmt(t.a)}</b>`,`<b>${esc(e.n)}</b>`),()=>{S.txs=S.txs.filter(x=>x.id!==t.id);S.lastSms='';close();save();render()});
- if(r.ask)sheet(`<h3>${T.cardQ(r.card)}</h3><div class="pick">${S.envs.map(e=>`<button type="button" data-w="${e.id}"><i class="pm">${mini(e,'hap')}</i><b>${esc(e.n)}</b><em>${PERS[personaOf(e)][LANG==='en'?'en':'ar']}</em></button>`).join('')}</div>`,()=>{
-  $('sheet').querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S.cards[r.card]=b.dataset.w;const x=S.txs.find(y=>y.id===t.id);if(x)x.w=b.dataset.w;save();close();render();toast(T.done)})})}
+ if(r.ask)askCard(r.card,t.id)}
+function askCard(card,tid){sheet(`<h3>${T.cardQ(card)}</h3><div class="pick">${S.envs.map(e=>`<button type="button" data-w="${e.id}"><i class="pm">${mini(e,'hap')}</i><b>${esc(e.n)}</b><em>${PERS[personaOf(e)][LANG==='en'?'en':'ar']}</em></button>`).join('')}</div>`,()=>{
+  $('sheet').querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{S.cards[card]=b.dataset.w;const x=S.txs.find(y=>y.id===tid);if(x)x.w=b.dataset.w;save();close();render();const e=envBy(b.dataset.w);toast(e&&x?T.saved(`<b class="n">${fmt(x.a)}</b>`,`<b>${esc(e.n)}</b>`):T.done)})})}
 function cardsList(){const x=$('cardsL');if(!x)return;const k=Object.keys(S.cards||{});x.innerHTML=k.length?`<b style="font-size:13px">${T.cards}</b>`+k.map(c=>`<div class="li"><i>💳</i><div><b class="n">•••• ${c}</b><small>${esc(envBy(S.cards[c])?.n||'')}</small></div><button type="button" class="x" data-card="${c}">×</button></div>`).join(''):'';
  x.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{delete S.cards[b.dataset.card];save();cardsList()})}
 function handleHash(){const m=location.hash.match(/^#sms=(.+)$/s);if(!m)return;let txt;try{txt=decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){txt=m[1]}history.replaceState(null,'',location.pathname+location.search);if(S&&S.envs)smsGo(txt)}
