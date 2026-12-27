@@ -26,6 +26,12 @@
 .sgr{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sgr::-webkit-scrollbar{display:none}
 .sgc{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:9px 10px;border-radius:16px;border:1.5px solid rgba(168,138,79,.35);background:var(--sf);font:inherit;color:inherit;cursor:pointer;transition:transform .15s}
 .sgc:active{transform:scale(.94)}.sgc span{font-size:24px;line-height:1}.sgc b{font-size:13px}.sgc small{font-size:11px;color:var(--mute)}.sgc.sgf{background:linear-gradient(180deg,#fff8e6,var(--sf))}.sgc.on{border-color:#A88A4F;box-shadow:0 0 0 2px rgba(168,138,79,.35);background:#fff3d6}
+.env.ghost{position:fixed;z-index:999;pointer-events:none;transform:scale(1.06) rotate(-2deg);box-shadow:0 18px 40px rgba(0,0,0,.25);opacity:.95;margin:0}
+.env.lift{opacity:.25;transform:scale(.96)}body.dragging{user-select:none;-webkit-user-select:none}body.dragging .envs .env{transition:transform .2s}
+.envs .env{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ordb{display:block;margin:10px auto 4px;padding:9px 18px;border-radius:999px;border:1.5px dashed rgba(168,138,79,.5);background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--mute);cursor:pointer}
+.ordl{display:grid;gap:8px;max-height:55vh;overflow:auto}.ordr{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:8px 10px}.ordr .oe{font-size:22px}.ordr b{flex:1;font-size:15px}
+.ordr button{width:40px;height:40px;border-radius:12px;border:1.5px solid rgba(168,138,79,.4);background:var(--sf);font-size:18px;cursor:pointer;color:inherit}.ordr button:disabled{opacity:.25}
 </style>
 <title>ظرفان</title>
 <style id="lux">
@@ -932,17 +938,45 @@ let ocDone=0;function render(){if(!S||!S.envs){welcome();return}ensureAuto();if(
  
  <div class="envs">${S.envs.map(e=>{const b=bal(e.id),sp=spentCycle(e.id),base=Math.max(b+sp,e.b,1),p=Math.max(0,Math.min(1,b/base));
   const md=b<0?'neg':p>=.5?'hap':p>=.2?'meh':'sad',nb=b<=0?0:p>=.66?3:p>=.33?2:1;return `<button type="button" class="env m-${md}" data-c="${S.envs.indexOf(e)%6}" data-e="${e.id}" id="env-${e.id}"><span class="cash" data-n="${nb}"><i></i><i></i><i></i></span><span class="flap"></span><span class="mwrap">${mini(e,md)}</span><span class="t">${esc(e.n)}<small class="pn">${PERS[personaOf(e)][LANG==='en'?'en':'ar']}</small></span><span class="r n${b<0?' neg':''}" data-cnt="${e.id}" data-v="${b}">${fmt(b)}</span><span class="bar"><b class="${p<.25?'low':p<.5?'mid':''}" data-bw="${e.id}" data-to="${(p*100).toFixed(1)}" style="width:${prevW[e.id]??0}%"></b></span><span class="of">${T.ofB(fmt(e.b))}</span></button>`}).join('')}
-  <button type="button" class="env add" id="addE">${T.newEnv}</button></div>
+  <button type="button" class="env add" id="addE">${T.newEnv}</button></div><button type="button" class="ordb" id="ordB">↕︎ ${LANG==='en'?'Rearrange envelopes':'إعادة ترتيب الظروف'}</button>
  <nav class="nav"><button type="button" id="nRep"><svg viewBox="0 0 24 24" class="ico"><rect x="3" y="12" width="4" height="9" rx="1.5"/><rect x="10" y="7" width="4" height="14" rx="1.5"/><rect x="17" y="3" width="4" height="18" rx="1.5"/></svg>${T.nRep}</button><button type="button" id="bTalk" class="mid">${MAS('good')}<span>${T.nTalk}</span></button><button type="button" id="nMore"><svg viewBox="0 0 24 24" class="ico"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></svg>${T.more}${bkDue?'<b class="dot"></b>':''}</button></nav>
  </div>`;
  $('lng').onclick=setLang;$('salEd').onclick=editSalary;$('eye').onclick=()=>{HIDE=!HIDE;try{localStorage.setItem('zarfan-hide',HIDE?'1':'')}catch(e){}document.body.classList.toggle('hidem',HIDE);buzz(6);render()};
  if(!got)$('salIn').onclick=salaryArrived;
  $('bAct').onclick=actSheet;
- document.querySelectorAll('.env[data-e]').forEach(b=>b.onclick=()=>editEnv(b.dataset.e,b));$('addE').onclick=e=>editEnv(null,e.currentTarget);
+ document.querySelectorAll('.env[data-e]').forEach(b=>b.onclick=()=>{if(dragJust)return;editEnv(b.dataset.e,b)});envDrag();$('addE').onclick=e=>editEnv(null,e.currentTarget);$('ordB').onclick=orderSheet;
  $('bTalk').onclick=talk;$('nRep').onclick=e=>pageReport(e.currentTarget);$('nMore').onclick=e=>pageMore(e.currentTarget);
  motion();
  if(curPage&&curPage.refresh)curPage.refresh();
 }
+
+
+function orderSheet(){const en=LANG==='en';const row=(e,i,n)=>`<div class="ordr"><span class="oe">${e.e}</span><b>${esc(e.n)}</b><button type="button" data-u="${i}" ${i?'':'disabled'}>⬆︎</button><button type="button" data-d="${i}" ${i<n-1?'':'disabled'}>⬇︎</button></div>`;
+ const draw=()=>{$('ordL').innerHTML=S.envs.map((e,i)=>row(e,i,S.envs.length)).join('');$('ordL').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+(b.dataset.u??b.dataset.d),j=b.dataset.u!=null?i-1:i+1;if(j<0||j>=S.envs.length)return;[S.envs[i],S.envs[j]]=[S.envs[j],S.envs[i]];save();buzz(5);draw();render()})};
+ sheet(`<h3>↕︎ ${en?'Rearrange envelopes':'إعادة ترتيب الظروف'}</h3><p class="hint" style="margin:2px 0 10px">${en?'Use the arrows, or long-press an envelope on the home screen and drag it.':'حرّك بالأسهم، أو اضغط مطوّل على أي ظرف في الشاشة الرئيسية واسحبه لمكانه.'}</p><div id="ordL" class="ordl"></div><button type="button" class="go" id="ordOk" style="margin-top:12px;width:100%">${en?'Done':'تم'} ✓</button>`,()=>{draw();$('ordOk').onclick=close})}
+/* ---------- long-press to rearrange envelopes ---------- */
+let dragJust=0;
+function envDrag(){const box=document.querySelector('.envs');if(!box)return;let tm=null,st=null,el=null,gh=null,dx=0,dy=0,on=false,last=0;
+ const off=()=>{clearTimeout(tm);tm=null};
+ const tmv=ev=>{if(on)ev.preventDefault()};
+ const end=()=>{off();document.removeEventListener('touchmove',tmv);if(!on){st=null;return}on=false;
+  const ids=[...box.querySelectorAll('.env[data-e]')].map(b=>b.dataset.e),old=S.envs.map(e=>e.id).join();
+  S.envs.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));gh&&gh.remove();gh=null;el&&el.classList.remove('lift');document.body.classList.remove('dragging');
+  dragJust=1;setTimeout(()=>dragJust=0,350);if(S.envs.map(e=>e.id).join()!==old){save();buzz([8,30,8]);toast(LANG==='en'?'Order saved ✓':'انحفظ الترتيب ✓')}render()};
+ box.querySelectorAll('.env[data-e]').forEach(b=>{
+  b.addEventListener('pointerdown',ev=>{if(ev.button>0)return;st={x:ev.clientX,y:ev.clientY};el=b;off();
+   document.addEventListener('touchmove',tmv,{passive:false});
+   tm=setTimeout(()=>{on=true;buzz(15);const r=b.getBoundingClientRect();dx=st.x-r.left;dy=st.y-r.top;
+    gh=b.cloneNode(true);gh.classList.add('ghost');Object.assign(gh.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});document.body.appendChild(gh);
+    b.classList.add('lift');document.body.classList.add('dragging')},420)});
+  b.addEventListener('contextmenu',ev=>ev.preventDefault())});
+ box.onpointermove=document.onpointermove=ev=>{if(!st)return;if(!on){if(Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>9)off();return}
+  ev.preventDefault();gh.style.left=(ev.clientX-dx)+'px';gh.style.top=(ev.clientY-dy)+'px';
+  const H=innerHeight;if(ev.clientY>H-90)scrollBy(0,12);else if(ev.clientY<90)scrollBy(0,-12);
+  const now=Date.now();if(now-last<90)return;last=now;gh.style.display='none';const t=document.elementFromPoint(ev.clientX,ev.clientY);gh.style.display='';
+  const tg=t&&t.closest('.env[data-e]');if(!tg||tg===el||!box.contains(tg))return;
+  const L=[...box.querySelectorAll('.env[data-e]')];if(L.indexOf(tg)>L.indexOf(el))tg.after(el);else tg.before(el);buzz(4)};
+ document.onpointerup=document.onpointercancel=end}
 /* ---------- pages (an envelope that opens) ---------- */
 let curPage=null;
 function openPage(title,html,origin,after,refresh){const p=$('page');const r=origin?origin.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
