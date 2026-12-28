@@ -125,6 +125,9 @@ button.lgr{width:100%;border:1.5px solid transparent;font:inherit;color:inherit;
 .cars{background:var(--bg);border-radius:16px;padding:10px 12px;margin:10px 0 4px;display:grid;gap:8px}.carT{display:flex;justify-content:space-between;align-items:center}.carT b{font-size:14.5px}
 .carc{background:var(--sf);border-radius:14px;padding:10px 12px;border:1px solid rgba(168,138,79,.25)}.carh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.carh b{font-size:14.5px}.carh small{font-size:11.5px;color:var(--mute)}
 .carg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.carg span{display:grid;gap:1px}.carg small{font-size:11.5px;color:var(--mute)}.carg b{font-size:16px}
+.chip.on,#fCars .chip.on,[data-f].chip.on{background:linear-gradient(180deg,#f3dc9b,#d4a94b)!important;color:#1d1a14!important;border-color:#b8902f!important;box-shadow:0 0 0 2px rgba(212,169,75,.35),0 4px 10px rgba(0,0,0,.18)!important;font-weight:800}
+#fCars .chip.on::before,[data-f].chip.on::before{content:'✓ '}
+#fCars .chip,[data-f].chip{transition:transform .15s,background .2s}#fCars .chip:active,[data-f].chip:active{transform:scale(.93)}
 </style>
 </head>
 <body>
